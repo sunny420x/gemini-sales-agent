@@ -1,0 +1,27 @@
+{
+  "name": "sunny-sales-agent",
+  "version": "1.0.0",
+  "description": "Express.js + EJS sales assistant app",
+  "main": "app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "test": "node --check app.js"
+  },
+  "keywords": [
+    "express",
+    "ejs",
+    "bootstrap",
+    "sales-agent",
+    "gemini"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^2.17.1",
+    "dotenv": "^17.4.2",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0"
+  }
+}

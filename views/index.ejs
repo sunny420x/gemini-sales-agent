@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= pageTitle %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="bg-light">
+    <div class="container py-2">
+      <div class="row justify-content-center">
+        <div class="col-lg-9">
+          <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+            <div class="card-header bg-primary text-white py-4 border-0">
+              <div class="d-flex align-items-center flex-wrap">
+                <div>
+                  <p class="mb-2 text-uppercase small fw-semibold text-white-50"><i class="bi bi-cpu me-2"></i>AI Sales Assistant</p>
+                  <h1 class="h3 mb-0 fw-bold"><i class="bi bi-chat-dots me-2"></i>Live Sales Agent <span class="badge bg-light text-primary ms-2"><%=siteUrl.replace('https://', '')%></span></h1>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body p-4">
+              <form id="siteForm">
+                <div class="col-md-9">
+                  <input
+                    id="siteUrl"
+                    name="siteUrl"
+                    type="hidden"
+                    class="form-control form-control-lg"
+                    value="<%= siteUrl %>"
+                    required
+                  />
+                </div>
+              </form>
+
+              <% if (error) { %>
+                <div id="errorAlert" class="alert alert-danger rounded-3" role="alert">
+                  <%= error %>
+                </div>
+              <% } else { %>
+                <div id="errorAlert" class="alert alert-danger rounded-3 d-none" role="alert"></div>
+              <% } %>
+
+              <div id="chatPanel" class="chat-panel border rounded-4 bg-white p-3">
+                <% if (conversation && conversation.length) { %>
+                  <% conversation.forEach((item) => { %>
+                    <div class="message-row mb-3 <%= item.role === 'user' ? 'text-end' : '' %>">
+                      <div class="message-bubble <%= item.role === 'user' ? 'user' : 'assistant' %>">
+                        <div class="small text-uppercase fw-semibold mb-1">
+                          <%= item.role === 'user' ? 'คุณ' : 'Sales Agent' %>
+                        </div>
+                        <div class="message-text"><%- item.content %></div>
+                      </div>
+                    </div>
+                  <% }) %>
+                <% } %>
+              </div>
+
+              <form id="messageForm" class="mt-4">
+                <textarea
+                  id="message"
+                  name="message"
+                  class="form-control"
+                  rows="4"
+                  placeholder="เริ่มถามคำถามเลย !"
+                ></textarea>
+                <div class="d-flex justify-content-end mt-3">
+                  <button id="sendButton" type="submit" class="btn btn-success w-100 px-4"><i class="bi bi-send me-2"></i>ส่งข้อความ</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const messageForm = document.getElementById('messageForm');
+      const siteForm = document.getElementById('siteForm');
+      const messageInput = document.getElementById('message');
+      const siteUrlInput = document.getElementById('siteUrl');
+      const chatPanel = document.getElementById('chatPanel');
+      const errorAlert = document.getElementById('errorAlert');
+      const sendButton = document.getElementById('sendButton');
+
+      function showError(message) {
+        if (!message) {
+          errorAlert.classList.add('d-none');
+          errorAlert.textContent = '';
+          return;
+        }
+
+        errorAlert.textContent = message;
+        errorAlert.classList.remove('d-none');
+      }
+
+      function createMessage(role, text) {
+        const row = document.createElement('div');
+        row.className = `message-row mb-3 ${role === 'user' ? 'text-end' : ''}`;
+
+        const bubble = document.createElement('div');
+        bubble.className = `message-bubble ${role === 'user' ? 'user' : 'assistant'}`;
+
+        const label = document.createElement('div');
+        label.className = 'small text-uppercase fw-semibold mb-1';
+        label.textContent = role === 'user' ? 'You' : 'Sales Agent';
+
+        const content = document.createElement('div');
+        content.className = 'message-text';
+        content.textContent = text;
+
+        bubble.appendChild(label);
+        bubble.appendChild(content);
+        row.appendChild(bubble);
+        return row;
+      }
+
+      function appendMessage(role, text) {
+        const message = createMessage(role, text);
+        const emptyState = chatPanel.querySelector('.empty-state');
+        if (emptyState) {
+          emptyState.remove();
+        }
+        chatPanel.appendChild(message);
+        chatPanel.scrollTop = chatPanel.scrollHeight;
+      }
+
+      siteForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const siteUrl = siteUrlInput.value.trim();
+        if (!siteUrl) {
+          showError('กรุณากรอก URL สินค้า');
+          return;
+        }
+        showError('');
+      });
+
+      messageForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = messageInput.value.trim();
+        const siteUrl = siteUrlInput.value.trim() || '<%= siteUrl %>';
+
+        if (!message) {
+          showError('กรุณาพิมพ์ข้อความก่อนส่งคำถาม');
+          return;
+        }
+
+        appendMessage('user', message);
+        appendMessage('assistant', 'กำลังประมวลผล...');
+        messageInput.value = '';
+        sendButton.disabled = true;
+        showError('');
+
+        try {
+          const response = await fetch('/ask', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message, siteUrl }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || 'เกิดข้อผิดพลาด');
+          }
+
+          const assistantMessages = chatPanel.querySelectorAll('.message-bubble.assistant');
+          const lastAssistantBubble = assistantMessages[assistantMessages.length - 1];
+          if (lastAssistantBubble) {
+            lastAssistantBubble.querySelector('.message-text').innerHTML = data.answer;
+          }
+
+          if (data.siteUrl) {
+            siteUrlInput.value = data.siteUrl;
+          }
+        } catch (error) {
+          const assistantMessages = chatPanel.querySelectorAll('.message-bubble.assistant');
+          const lastAssistantBubble = assistantMessages[assistantMessages.length - 1];
+          if (lastAssistantBubble) {
+            lastAssistantBubble.querySelector('.message-text').textContent = error.message;
+          }
+          showError(error.message);
+        } finally {
+          sendButton.disabled = false;
+        }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+  </body>
+</html>
